@@ -156,10 +156,16 @@ python -m build
 
 Tests run against local HTTP fixtures and need no API key, GPU, model download,
 or external inference service. CI runs the same checks on Python 3.11–3.14.
-The retained streaming validation covers one pinned local backend/model only.
+One [local llama.cpp CPU configuration](validation/llama-cpu/README.md) has been
+validated with real model inference. A separate
+[streaming run](validation/llama-streaming/README.md) covers that pinned
+backend/model only. Neither establishes compatibility with every provider or model.
 
-CSV export was contributed by Jeff Walsh. Follow [the teammate guide](docs/teamwork.md)
-and [CONTRIBUTING.md](CONTRIBUTING.md). This repository is not published on PyPI.
+CSV export was contributed by [Jeff Walsh](https://github.com/jeffwalsh728-tech)
+in [PR #3](https://github.com/lighthuska-lab/inference-bench/pull/3). Follow
+[the teammate guide](docs/teamwork.md) and [CONTRIBUTING.md](CONTRIBUTING.md) for
+review and attribution expectations.
+This repository is not published on PyPI.
 
 ## License
 
