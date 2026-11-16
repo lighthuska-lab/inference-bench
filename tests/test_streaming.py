@@ -50,6 +50,18 @@ class Fragmented(io.BytesIO):
 
 
 class FramingTests(unittest.TestCase):
+    def test_byte_limit_does_not_depend_on_prefetch_after_done(self):
+        done = b"data: [DONE]\n\n"
+        raw = done + b": trailing comment\n\n"
+        for width in (1, len(done), len(raw)):
+            with self.subTest(width=width):
+                reader = events(Fragmented(raw, width), len(done))
+                self.assertEqual(next(reader), "[DONE]")
+                with self.assertRaises(StreamTooLarge):
+                    next(reader)
+                with self.assertRaises(StreamTooLarge):
+                    next(events(Fragmented(raw, width), len(done) - 1))
+
     def test_all_newlines_and_bytewise_utf8(self):
         for ending in (b"\r", b"\n", b"\r\n"):
             raw = ending.join(
@@ -85,6 +97,26 @@ class FramingTests(unittest.TestCase):
 
 
 class StreamTests(unittest.TestCase):
+    def test_complete_response_at_limit_ignores_prefetched_trailer(self):
+        body = complete()
+        for suffix in (b": trailing heartbeat\n\n", b"\xff" * 50):
+            raw = body + suffix
+            for width in (1, len(body), len(raw)):
+                with self.subTest(width=width, suffix=suffix):
+                    with patch(
+                        "inference_bench.benchmark.MAX_RESPONSE_BYTES", len(body)
+                    ):
+                        first, tokens = read_completion_stream(
+                            Fragmented(raw, width), 0
+                        )
+                    self.assertIsNotNone(first)
+                    self.assertEqual(tokens, 2)
+                    with patch(
+                        "inference_bench.benchmark.MAX_RESPONSE_BYTES", len(body) - 1
+                    ):
+                        with self.assertRaises(StreamTooLarge):
+                            read_completion_stream(Fragmented(raw, width), 0)
+
     def test_first_nonempty_content_only_stops_timer_once(self):
         # The only clock read must occur on actual nonempty content, even with
         # later content. A second call exhausts side_effect and fails the test.

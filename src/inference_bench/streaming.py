@@ -12,7 +12,8 @@ def events(response: BinaryIO, limit: int) -> Iterator[str]:
     """Decode complete data events, supporting CR, LF, CRLF and split UTF-8.
 
     EOF does not dispatch an unterminated event. read1 avoids waiting for a full
-    buffer before observing content. Limits include comments and ignored fields.
+    buffer before observing content. Limits count consumed bytes, including
+    comments and ignored fields, rather than bytes prefetched after an event.
     """
     line = bytearray()
     data: list[str] = []
@@ -20,10 +21,10 @@ def events(response: BinaryIO, limit: int) -> Iterator[str]:
     skip_lf = False
     first_line = True
     while chunk := response.read1(4096):
-        total += len(chunk)
-        if total > limit:
-            raise StreamTooLarge
         for byte in chunk:
+            total += 1
+            if total > limit:
+                raise StreamTooLarge
             if skip_lf and byte == 10:
                 skip_lf = False
                 continue

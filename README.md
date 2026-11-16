@@ -100,7 +100,7 @@ endpoints. Redirects are rejected. No retries are performed.
    effective concurrency is capped by the measured request count.
 5. `--timeout` is a socket-operation timeout, not a strict end-to-end deadline.
    A server that trickles bytes can keep a request alive longer. Responses above
-   8 MiB are rejected (the entire SSE stream in streaming mode). There is no
+   8 MiB are rejected (bytes consumed through DONE in streaming mode). There is no
    token-level latency, quality scoring, connection pooling, or GPU utilization
    measurement.
 
@@ -128,6 +128,10 @@ Malformed events, unsupported tools/multimodal data, invalid UTF-8, missing
 finish/DONE, timeouts and disconnects are recorded as failures. Incomplete
 attempts discard both token counts and first-content values. Complete latency
 ends at DONE rather than waiting for the server to close its connection.
+The size limit counts each consumed byte through the complete DONE event,
+including comments and ignored fields. Trailers after DONE are ignored even
+if the HTTP reader prefetched them in the same buffer; network fragmentation
+does not change whether an otherwise identical stream succeeds.
 
 The SSE reader handles LF, CRLF, CR, comments, multiline data and UTF-8/network
 boundaries. No retries or reconnects occur. The bundled mock endpoint supports
